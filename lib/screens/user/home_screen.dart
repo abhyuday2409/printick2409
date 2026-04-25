@@ -1,22 +1,35 @@
 import 'package:flutter/material.dart';
-
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
 
   @override
   State<HomeScreen> createState() => _HomeScreenState();
 }
-class _HomeScreenState extends State<HomeScreen> {
+class _HomeScreenState extends State<HomeScreen>
+    with SingleTickerProviderStateMixin {
   final PageController _controller = PageController();
   int _currentPage = 0;
+  late AnimationController _animationController;
+  late Animation<double> _animation;
 
   @override
   void initState() {
+    _animationController = AnimationController(
+  vsync: this,
+  duration: const Duration(seconds: 5),
+)..repeat(reverse: true);
+
+_animation = Tween<double>(begin: 0, end: 1).animate(_animationController);
     super.initState();
 
-    Future.delayed(const Duration(seconds: 4), _autoSlide);
+    Future.delayed(const Duration(seconds: 2), _autoSlide);
   }
 
+@override
+void dispose() {
+  _animationController.dispose();
+  super.dispose();
+}
   void _autoSlide() async {
     while (mounted) {
       await Future.delayed(const Duration(seconds: 4));
@@ -103,7 +116,7 @@ Widget build(BuildContext context) {
 
                   const SizedBox(height: 20),
                   SizedBox(
-                    height: 180,
+                    height: 220,
                     child: PageView(
                         controller: _controller,
                         onPageChanged: (index) {
@@ -143,7 +156,7 @@ Widget build(BuildContext context) {
 
 
                         _featureCard(
-                          title: "Only ₹1 per page",
+                          title: "Only ₹1 per page💸",
                           subtitle: "Affordable for every student",
                           icon: Icons.currency_rupee_rounded,
                         ),
@@ -156,7 +169,7 @@ Widget build(BuildContext context) {
   mainAxisAlignment: MainAxisAlignment.center,
   children: List.generate(6, (index) {
     return AnimatedContainer(
-      duration: const Duration(milliseconds: 400),
+      duration: const Duration(milliseconds: 300),
       margin: const EdgeInsets.symmetric(horizontal: 4),
       width: _currentPage == index ? 16 : 8,
       curve: Curves.easeInOutCubic,
@@ -170,20 +183,109 @@ Widget build(BuildContext context) {
     );
   }),
 ),
+                  const SizedBox(height: 25),
+                  
+//// 🔥 PREMIUM LIVE STATUS CARD
+Container(
+  height: 220,
+  padding: const EdgeInsets.all(20),
+  decoration: BoxDecoration(
+    gradient: const LinearGradient(
+    colors: [
+      Color.fromARGB(255, 224, 224, 241),
+      Color.fromARGB(255, 188, 162, 241),
+    ],
+    begin: Alignment.topLeft,
+    end: Alignment.bottomRight,
+  ),
+    borderRadius: BorderRadius.circular(24),
+    boxShadow: [
+      BoxShadow(
+        color: Colors.black.withOpacity(0.06),
+        blurRadius: 12,
+        offset: const Offset(0, 6),
+      ),
+    ],
+  ),
+  child: Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
 
-                  const SizedBox(height: 20),
+      /// 🔹 TITLE + LIVE INDICATOR
+      Row(
+        children: [
+          const Text(
+            "Library Printing Status",
+            style: TextStyle(
+              fontSize: 18,
+              fontWeight: FontWeight.bold,
+            ),
+          ),
+          const SizedBox(width: 8),
 
-                  Container(
-                    height: 100,
-                    decoration: BoxDecoration(
-                      color: Colors.white,
-                      borderRadius: BorderRadius.circular(20),
-                    ),
-                    child: const Center(
-                      child: Text("No orders yet"),
-                    ),
-                  ),
+          /// LIVE DOT
+          AnimatedBuilder(
+  animation: _animationController,
+  builder: (context, child) {
+    double scale = 1 + (_animation.value * 0.8);
+
+    return Transform.scale(
+      scale: scale,
+      child: Container(
+        width: 10,
+        height: 10,
+        decoration: BoxDecoration(
+          color: Colors.green,
+          shape: BoxShape.circle,
+          boxShadow: [
+            BoxShadow(
+              color: Colors.green.withOpacity(0.95),
+              blurRadius: 10,
+              spreadRadius: 3,
+            ),
+          ],
+        ),
+      ),
+    );
+  },
+),
+        ],
+      ),
+
+      const SizedBox(height: 22),
+
+      /// 🔹 STATUS ITEMS
+      Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: const [
+          _StatusItem(
+            icon: Icons.print,
+            label: "Printer",
+            value: "Active",
+            color: Colors.green,
+          ),
+          _StatusItem(
+            icon: Icons.people,
+            label: "Queue",
+            value: "12",
+            color: Color.fromARGB(255, 176, 8, 22),
+          ),
+          _StatusItem(
+            icon: Icons.timer,
+            label: "Wait",
+            value: "5-7 min",
+            color: Colors.blue,
+          ),
+        ],
+      ),
+
+      const SizedBox(height: 20),
+    ],
+  ),
+),
+                  
                 ],
+                
               ),
             ),
           ],
@@ -243,7 +345,7 @@ Widget build(BuildContext context) {
 }) {
   return Container(
     margin: const EdgeInsets.only(right: 10),
-    padding: const EdgeInsets.all(20),
+    padding: const EdgeInsets.all(30),
     decoration: BoxDecoration(
       gradient: const LinearGradient(
         colors: [
@@ -284,7 +386,7 @@ Widget build(BuildContext context) {
                 subtitle,
                 style: const TextStyle(
                   color: Colors.white70,
-                  fontSize: 13,
+                  fontSize: 15,
                 ),
               ),
             ],
@@ -310,14 +412,17 @@ Widget build(BuildContext context) {
 }
 }
 
-/// 🔹 ACTION ITEM
-class _ActionItem extends StatelessWidget {
+class _StatusItem extends StatelessWidget {
   final IconData icon;
   final String label;
+  final String value;
+  final Color color;
 
-  const _ActionItem({
+  const _StatusItem({
     required this.icon,
     required this.label,
+    required this.value,
+    required this.color,
   });
 
   @override
@@ -325,15 +430,25 @@ class _ActionItem extends StatelessWidget {
     return Column(
       children: [
         Container(
-          padding: const EdgeInsets.all(14),
+          padding: const EdgeInsets.all(10),
           decoration: BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.circular(16),
+            color: color.withOpacity(0.1),
+            borderRadius: BorderRadius.circular(14),
           ),
-          child: Icon(icon, color: Color(0xFF4D48FF)),
+          child: Icon(icon, color: color, size: 22),
         ),
-        const SizedBox(height: 8),
-        Text(label),
+        const SizedBox(height: 6),
+        Text(
+          value,
+          style: TextStyle(
+            fontWeight: FontWeight.bold,
+            color: color,
+          ),
+        ),
+        Text(
+          label,
+          style: const TextStyle(fontSize: 12),
+        ),
       ],
     );
   }
