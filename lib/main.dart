@@ -17,20 +17,17 @@ import 'screens/user/upload/upload_screen.dart';
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
-  await Firebase.initializeApp(
-    options: DefaultFirebaseOptions.currentPlatform,
-  );
-    await Supabase.initialize(
+  await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
+  await Supabase.initialize(
     url: SupabaseConfig.url,
     anonKey: SupabaseConfig.anonKey,
   );
 
-
   runApp(
     MultiProvider(
       providers: [
-        ChangeNotifierProvider(create: (_) => UploadProvider(),),
-        ChangeNotifierProvider(create: (_) => AppAuthProvider())
+        ChangeNotifierProvider(create: (_) => UploadProvider()),
+        ChangeNotifierProvider(create: (_) => AppAuthProvider()),
       ],
       child: const MyApp(),
     ),
@@ -42,24 +39,18 @@ class MyApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-
     return MaterialApp(
       debugShowCheckedModeBanner: false,
       title: 'Printick',
-      theme: ThemeData(
-        useMaterial3: true,
-        colorSchemeSeed: Colors.blue,
-      ),
-      
+      theme: ThemeData(useMaterial3: true, colorSchemeSeed: Colors.blue),
+
       // 👇 START SCREEN
-     home: FirebaseAuth.instance.currentUser != null
-    ? const HomeScreen()
-    : const LoginScreen(),
+      home: FirebaseAuth.instance.currentUser != null
+          ? const HomeScreen()
+          : const LoginScreen(),
 
       // 👇 ROUTES
-      routes: {
-        '/signup': (context) => const SignupScreen(),
-      },
+      routes: {'/signup': (context) => const SignupScreen()},
     );
   }
 }

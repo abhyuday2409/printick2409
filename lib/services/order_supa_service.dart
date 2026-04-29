@@ -12,8 +12,8 @@ class OrderService {
     required bool isColor,
     required int price,
   }) async {
-
     final token = await generateTodayToken();
+
     /// 🔥 GET QUEUE NUMBER
     final queue = await getQueueNumber();
     print("Generated Token 👉 $token");
@@ -36,7 +36,6 @@ class OrderService {
 
       /// defaults handled by DB:
       /// priority, status, payment_status
-
       'admin_note': '',
       'is_notified': false,
       'token_number': token,
@@ -87,31 +86,30 @@ class OrderService {
         .eq('id', orderId);
   }
 
-static Future<String> generateTodayToken() async {
-  final now = DateTime.now(); // ✅ LOCAL TIME (IST)
+  static Future<String> generateTodayToken() async {
+    final now = DateTime.now(); // ✅ LOCAL TIME (IST)
 
-  /// 🔹 Day for token (01–31)
-  final day = now.day.toString().padLeft(2, '0');
+    /// 🔹 Day for token (01–31)
+    final day = now.day.toString().padLeft(2, '0');
 
-  /// 🔹 Start of today (LOCAL IST)
-  final startOfDayLocal = DateTime(now.year, now.month, now.day);
+    /// 🔹 Start of today (LOCAL IST)
+    final startOfDayLocal = DateTime(now.year, now.month, now.day);
 
-  /// 🔹 Convert to UTC (for Supabase comparison)
-  final startOfDayUtc = startOfDayLocal.toUtc().toIso8601String();
+    /// 🔹 Convert to UTC (for Supabase comparison)
+    final startOfDayUtc = startOfDayLocal.toUtc().toIso8601String();
 
-  /// 🔹 Count today's orders
-  final response = await SupabaseService.client
-      .from('orders')
-      .select('id')
-      .gte('created_at', startOfDayUtc);
+    /// 🔹 Count today's orders
+    final response = await SupabaseService.client
+        .from('orders')
+        .select('id')
+        .gte('created_at', startOfDayUtc);
 
-  final count = response.length + 1;
+    final count = response.length + 1;
 
-  /// 🔹 Format number (001, 002)
-  final number = count.toString().padLeft(3, '0');
+    /// 🔹 Format number (001, 002)
+    final number = count.toString().padLeft(3, '0');
 
-  /// 🔹 Final token
-  return "${day}T$number";
-}
-
+    /// 🔹 Final token
+    return "${day}T$number";
+  }
 }
