@@ -1,0 +1,117 @@
+import 'package:printick/services/supabase_service.dart';
+
+class OrderService {
+  static Future<void> createOrder({
+    required String userId,
+    required String userName,
+    required String userEmail,
+    required String fileUrl,
+    required String fileName,
+    required int pageCount,
+    required int copies,
+    required bool isColor,
+    required int price,
+  }) async {
+
+    final token = await generateTodayToken();
+    /// 🔥 GET QUEUE NUMBER
+    final queue = await getQueueNumber();
+    print("Generated Token 👉 $token");
+    print("Queue Number 👉 $queue");
+    await SupabaseService.client.from('orders').insert({
+      'user_id': userId,
+      'user_name': userName,
+      'user_email': userEmail,
+
+      'file_url': fileUrl,
+      'file_name': fileName,
+      'page_count': pageCount,
+      'copies': copies,
+      'is_color': isColor,
+
+      'price': price,
+
+      'printer_id': 'library_1',
+      'queue_number': queue,
+
+      /// defaults handled by DB:
+      /// priority, status, payment_status
+
+      'admin_note': '',
+      'is_notified': false,
+      'token_number': token,
+    });
+  }
+
+  /// 🔥 QUEUE LOGIC
+  static Future<int> getQueueNumber() async {
+    final response = await SupabaseService.client
+        .from('orders')
+        .select('id')
+        .eq('status', 'pending');
+
+    return response.length + 1;
+  }
+
+  /// 🔥 USER HISTORY
+  static Future<List<dynamic>> getUserOrders(String userId) async {
+    final response = await SupabaseService.client
+        .from('orders')
+        .select()
+        .eq('user_id', userId)
+        .order('created_at', ascending: false);
+
+    return response;
+  }
+
+  /// 🔥 TOTAL SPENT
+  static Future<int> getTotalSpent(String userId) async {
+    final response = await SupabaseService.client
+        .from('orders')
+        .select('price')
+        .eq('user_id', userId);
+
+    int total = 0;
+    for (var item in response) {
+      total += (item['price'] ?? 0) as int;
+    }
+
+    return total;
+  }
+
+  /// 🔥 UPDATE STATUS (ADMIN)
+  static Future<void> updateStatus(String orderId, String status) async {
+    await SupabaseService.client
+        .from('orders')
+        .update({'status': status})
+        .eq('id', orderId);
+  }
+
+static Future<String> generateTodayToken() async {
+  final now = DateTime.now(); // ✅ LOCAL TIME (IST)
+
+  /// 🔹 Day for token (01–31)
+  final day = now.day.toString().padLeft(2, '0');
+
+  /// 🔹 Start of today (LOCAL IST)
+  final startOfDayLocal = DateTime(now.year, now.month, now.day);
+
+  /// 🔹 Convert to UTC (for Supabase comparison)
+  final startOfDayUtc = startOfDayLocal.toUtc().toIso8601String();
+
+  /// 🔹 Count today's orders
+  final response = await SupabaseService.client
+      .from('orders')
+      .select('id')
+      .gte('created_at', startOfDayUtc);
+
+  final count = response.length + 1;
+
+  /// 🔹 Format number (001, 002)
+  final number = count.toString().padLeft(3, '0');
+
+  /// 🔹 Final token
+  return "${day}T$number";
+}
+
+}

@@ -3,11 +3,16 @@ import 'package:flutter/material.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:printick/screens/user/home/home_screen.dart';
 import 'firebase_options.dart';
+import 'providers/auth_provider.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
+import 'core/config/supabase_config.dart';
 
 // Import screens
 import 'screens/auth/login_screen.dart';
 import 'screens/auth/signup_screen.dart';
-
+import 'package:provider/provider.dart';
+import 'providers/upload_provider.dart';
+import 'screens/user/upload/upload_screen.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -15,8 +20,21 @@ void main() async {
   await Firebase.initializeApp(
     options: DefaultFirebaseOptions.currentPlatform,
   );
+    await Supabase.initialize(
+    url: SupabaseConfig.url,
+    anonKey: SupabaseConfig.anonKey,
+  );
 
-  runApp(const MyApp());
+
+  runApp(
+    MultiProvider(
+      providers: [
+        ChangeNotifierProvider(create: (_) => UploadProvider(),),
+        ChangeNotifierProvider(create: (_) => AppAuthProvider())
+      ],
+      child: const MyApp(),
+    ),
+  );
 }
 
 class MyApp extends StatelessWidget {

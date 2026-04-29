@@ -1,4 +1,8 @@
 import 'package:flutter/material.dart';
+import '../upload/upload_screen.dart';
+import 'package:provider/provider.dart';
+import 'package:printick/providers/auth_provider.dart';
+
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
 
@@ -7,23 +11,37 @@ class HomeScreen extends StatefulWidget {
 }
 class _HomeScreenState extends State<HomeScreen>
     with SingleTickerProviderStateMixin {
+  int _selectedIndex = 0;
   final PageController _controller = PageController();
   int _currentPage = 0;
   late AnimationController _animationController;
   late Animation<double> _animation;
 
-  @override
-  void initState() {
-    _animationController = AnimationController(
-  vsync: this,
-  duration: const Duration(seconds: 5),
-)..repeat(reverse: true);
+List<Widget> get _screens => [
+  _buildHomeContent(),
+  const UploadScreen(),
+  // const OrdersScreen(),
+  // const ProfileScreen(),
+];
+@override
+void initState() {
+  super.initState(); // ✅ ALWAYS FIRST
 
-_animation = Tween<double>(begin: 0, end: 1).animate(_animationController);
-    super.initState();
+  _animationController = AnimationController(
+    vsync: this,
+    duration: const Duration(seconds: 5),
+  )..repeat(reverse: true);
 
-    Future.delayed(const Duration(seconds: 2), _autoSlide);
-  }
+  _animation = Tween<double>(begin: 0, end: 1)
+      .animate(_animationController);
+
+  Future.delayed(const Duration(seconds: 2), _autoSlide);
+
+  /// 🔥 ADD THIS (AUTH VALIDATION)
+  Future.microtask(() {
+    context.read<AppAuthProvider>().validateUser();
+  });
+}
 
 @override
 void dispose() {
@@ -51,7 +69,53 @@ void dispose() {
 @override
 Widget build(BuildContext context) {
   return Scaffold(
-    body: Container(
+    body: IndexedStack(
+  index: _selectedIndex,
+  children: _screens,
+),
+
+    /// 🔽 BOTTOM NAV
+    bottomNavigationBar: NavigationBar(
+      height: 70,
+      backgroundColor: Colors.white,
+      elevation: 10,
+      indicatorColor: const Color(0xFF4D48FF).withOpacity(0.12),
+selectedIndex: _selectedIndex,
+onDestinationSelected: (index) {
+  setState(() {
+    _selectedIndex = index;
+  });
+},
+      destinations: const [
+        NavigationDestination(
+          icon: Icon(Icons.home_outlined),
+          selectedIcon: Icon(Icons.home_rounded),
+          label: "Home",
+        ),
+        
+        NavigationDestination(
+          icon: Icon(Icons.upload_file_outlined),
+          selectedIcon: Icon(Icons.upload_file_rounded),
+          label: "Upload",
+        ),
+
+        NavigationDestination(
+          icon: Icon(Icons.receipt_long_outlined),
+          selectedIcon: Icon(Icons.receipt_long_rounded),
+          label: "Orders",
+        ),
+        NavigationDestination(
+          icon: Icon(Icons.person_outline),
+          selectedIcon: Icon(Icons.person_rounded),
+          label: "Profile",
+        ),
+      ],
+    ),
+  );
+}
+
+Widget _buildHomeContent() {
+  return Container( 
       decoration: const BoxDecoration(
         gradient: LinearGradient(
           colors: [
@@ -291,40 +355,10 @@ Container(
           ],
         ),
       ),
-    ),
+);
+ 
 
-    /// 🔽 BOTTOM NAV
-    bottomNavigationBar: NavigationBar(
-      height: 70,
-      backgroundColor: Colors.white,
-      elevation: 10,
-      indicatorColor: const Color(0xFF4D48FF).withOpacity(0.12),
-      selectedIndex: 0,
-      onDestinationSelected: (index) {},
-      destinations: const [
-        NavigationDestination(
-          icon: Icon(Icons.home_outlined),
-          selectedIcon: Icon(Icons.home_rounded),
-          label: "Home",
-        ),
-        NavigationDestination(
-          icon: Icon(Icons.receipt_long_outlined),
-          selectedIcon: Icon(Icons.receipt_long_rounded),
-          label: "Orders",
-        ),
-        NavigationDestination(
-          icon: Icon(Icons.upload_file_outlined),
-          selectedIcon: Icon(Icons.upload_file_rounded),
-          label: "Upload",
-        ),
-        NavigationDestination(
-          icon: Icon(Icons.person_outline),
-          selectedIcon: Icon(Icons.person_rounded),
-          label: "Profile",
-        ),
-      ],
-    ),
-  );
+
 }
 
   /// 🔘 ICON BUTTON
