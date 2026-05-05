@@ -15,7 +15,7 @@ class UploadProvider extends ChangeNotifier {
   int? pages; // 👈 IMPORTANT (nullable)
 
   /// PRICE
-  int price = 0;
+  double price = 0;
   bool isUploading = false;
   bool isUploaded = false;
   double uploadProgress = 0; // 0 → 100
@@ -71,6 +71,22 @@ void setProgress(double value) {
 
   }
 
+  void resetStateOnly() {
+  file = null;
+  fileName = null;
+  pages = null;
+  price = 0;
+  copies = 1;
+  isColor = false;
+  fileUrl = null;
+  uploadedFilePath = null;
+  isUploaded = false;
+  uploadProgress = 0;
+  uploadError = null;
+
+  notifyListeners();
+}
+
   /// COPIES
   void increaseCopies() {
     copies++;
@@ -93,11 +109,14 @@ void setProgress(double value) {
     notifyListeners();
   }
   /// PRICE LOGIC
-  void calculatePrice() {
-    if (pages == null) return; // 👈 IMPORTANT
-    int basePrice = isColor ? 5 : 1;
-    price = pages! * copies * basePrice;
-  }
+void calculatePrice() {
+  if (pages == null) return;
+
+  // ✅ ONLY price per page
+  price = isColor ? 5.0 : 1.0;
+
+  notifyListeners();
+}
 
   void setUploading(bool value) {
     isUploading = value;

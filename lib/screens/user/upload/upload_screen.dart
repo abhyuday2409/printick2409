@@ -7,10 +7,10 @@ import 'package:printick/services/file_service.dart';
 import 'package:pdfx/pdfx.dart';
 import 'package:printick/services/pdf_service.dart';
 import 'package:printick/services/supabase_storage_service.dart';
-import 'package:printick/services/order_supa_service.dart';
+// import 'package:printick/services/order_supa_service.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:printick/core/utils/app_message.dart';
-
+import 'package:printick/screens/user/checkout/checkout_screen.dart';
 
 class UploadScreen extends StatelessWidget {
   const UploadScreen({super.key});
@@ -446,8 +446,9 @@ class PrintOptions extends StatelessWidget {
                   "Estimated Cost:",
                   style: TextStyle(fontWeight: FontWeight.bold),
                 ),
+                
                 Text(
-                  provider.price == 0 ? "Calculating..." : "₹${provider.price}",
+                  provider.price == 0 ? "Calculating..." :"₹${(provider.pages! * provider.copies * provider.price).toStringAsFixed(2)}",
                   style: const TextStyle(
                     // fontWeight: FontWeight.bold,
                     fontSize: 14,
@@ -533,18 +534,34 @@ class _BottomUploadButtonState extends State<_BottomUploadButton> {
             child: InkWell(
               borderRadius: BorderRadius.circular(15),
               onTap:
-                  (context.watch<UploadProvider>().isUploading ||
-                      context.watch<UploadProvider>().isUploaded)
+                  (context.watch<UploadProvider>().isUploading)
+                      // (context.watch<UploadProvider>().isUploaded)
                   ? null
                   : () async {
                       HapticFeedback.vibrate();
                       setState(() => isPressed = true);
 
                       Future.delayed(const Duration(milliseconds: 100), () {
-                        if (mounted) setState(() => isPressed = false);
+                      if (mounted) setState(() => isPressed = false);
                       });
 
                       final provider = context.read<UploadProvider>();
+                      if (provider.isUploaded) {
+          Navigator.push(
+            context,
+            MaterialPageRoute(
+              builder: (_) => CheckoutScreen(
+                fileName: provider.fileName ?? "file.pdf",
+                fileUrl: provider.fileUrl ?? "",
+                pages: provider.pages!,
+                copies: provider.copies,
+                isColor: provider.isColor,
+                price: provider.price,
+              ),
+            ),
+          );
+          return;
+        }
                       if (provider.uploadError != null) {
                         provider.clearError();
                         provider.setProgress(0);
@@ -567,6 +584,16 @@ AppMessage.show(
 );
                         return;
                       }
+
+                    if (provider.pages == 0) {
+  provider.removeFile();
+  AppMessage.show(
+    context,
+    "Invalid PDF file selected",
+    type: MessageType.error,
+  );
+  return;
+}
 
                       provider.setUploading(true);
                       provider.setProgress(0);
@@ -600,8 +627,8 @@ AppMessage.show(
 
                         /// 🔹 EXTRACT USER DATA (USE SAME OBJECT EVERYWHERE)
                         final userId = firebaseUser.uid;
-                        final userName = firebaseUser.displayName ?? "User";
-                        final userEmail = firebaseUser.email ?? "";
+                        // final userName = firebaseUser.displayName ?? "User";
+                        // final userEmail = firebaseUser.email ?? "";
 
                         /// 🔹 UPLOAD FILE
                         final result = await SupabaseStorageService.uploadPdf(
@@ -617,26 +644,39 @@ AppMessage.show(
                         );
 
                         /// 🔹 SAVE ORDER (NO DUPLICATE USER CALL)
-                        await OrderService.createOrder(
-                          userId: userId,
-                          userName: userName,
-                          userEmail: userEmail,
+                        // await OrderService.createOrder(
+                        //   userId: userId,
+                        //   userName: userName,
+                        //   userEmail: userEmail,
 
-                          fileUrl: result['url']!,
-                          fileName: provider.fileName ?? "file.pdf",
-                          pageCount: provider.pages ?? 0,
+                        //   fileUrl: result['url']!,
+                        //   fileName: provider.fileName ?? "file.pdf",
+                        //   pageCount: provider.pages ?? 0,
 
-                          copies: provider.copies,
-                          isColor: provider.isColor,
-
-                          price: provider.price,
-                        );
+                        //   copies: provider.copies,
+                        //   isColor: provider.isColor,
+                        //   price: provider.price,
+                        // );
 
                         AppMessage.show(
+                      context,
+                       "Upload Success",
+                          type: MessageType.success,
+                        );
+Navigator.push(
   context,
-  "Upload Success",
-  type: MessageType.success,
+  MaterialPageRoute(
+    builder: (_) => CheckoutScreen(
+      fileName: provider.fileName ?? "file.pdf",
+      fileUrl: result['url']!,
+      pages: provider.pages!,
+      copies: provider.copies,
+      isColor: provider.isColor,
+      price: provider.price,
+    ),
+  ),
 );
+
                       } catch (e) {
                         print("ERROR 👉 $e");
                         provider.setError("Upload failed. Tap to retry.");
