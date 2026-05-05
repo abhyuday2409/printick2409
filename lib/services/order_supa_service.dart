@@ -1,16 +1,18 @@
 import 'package:printick/services/supabase_service.dart';
 
 class OrderService {
-  static Future<void> createOrder({
+  static Future<Map<String, dynamic>> createOrder({
     required String userId,
     required String userName,
     required String userEmail,
     required String fileUrl,
+    required String filePath,
     required String fileName,
     required int pageCount,
     required int copies,
     required bool isColor,
-    required int price,
+    required double price,
+    String paymentStatus = "unpaid", 
   }) async {
     final token = await generateTodayToken();
 
@@ -18,28 +20,36 @@ class OrderService {
     final queue = await getQueueNumber();
     print("Generated Token 👉 $token");
     print("Queue Number 👉 $queue");
-    await SupabaseService.client.from('orders').insert({
+
+    final response=await SupabaseService.client.from('orders').insert({
       'user_id': userId,
       'user_name': userName,
       'user_email': userEmail,
 
       'file_url': fileUrl,
+      'file_path': filePath,
       'file_name': fileName,
       'page_count': pageCount,
       'copies': copies,
       'is_color': isColor,
 
       'price': price,
+      
 
       'printer_id': 'library_1',
       'queue_number': queue,
+      'payment_status': paymentStatus,
 
       /// defaults handled by DB:
       /// priority, status, payment_status
       'admin_note': '',
       'is_notified': false,
       'token_number': token,
-    });
+
+    })
+    .select()
+    .single();
+    return response;
   }
 
   /// 🔥 QUEUE LOGIC
@@ -47,9 +57,11 @@ class OrderService {
     final response = await SupabaseService.client
         .from('orders')
         .select('id')
-        .eq('status', 'pending');
+        // .eq('status', 'pending');
+        .eq('printer_id', 'library_1')
+        .inFilter('status', ['pending', 'printing']);
 
-    return response.length + 1;
+    return response.length;
   }
 
   /// 🔥 USER HISTORY
@@ -79,12 +91,21 @@ class OrderService {
   }
 
   /// 🔥 UPDATE STATUS (ADMIN)
-  static Future<void> updateStatus(String orderId, String status) async {
-    await SupabaseService.client
-        .from('orders')
-        .update({'status': status})
-        .eq('id', orderId);
+static Future<void> updateStatus(String orderId, String status) async {
+  final data = {
+    'status': status,
+  };
+
+  /// ✅ WHEN ORDER COMPLETED → SAVE TIME
+  if (status == "completed") {
+    data['completed_at'] = DateTime.now().toIso8601String();
   }
+
+  await SupabaseService.client
+      .from('orders')
+      .update(data)
+      .eq('id', orderId);
+}
 
   static Future<String> generateTodayToken() async {
     final now = DateTime.now(); // ✅ LOCAL TIME (IST)

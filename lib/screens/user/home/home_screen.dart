@@ -1,7 +1,11 @@
 import 'package:flutter/material.dart';
+import 'package:printick/services/supabase_service.dart';
 import '../upload/upload_screen.dart';
 import 'package:provider/provider.dart';
 import 'package:printick/providers/auth_provider.dart';
+import 'package:printick/screens/user/orders/orders_screen.dart';
+import 'package:printick/screens/user/order/order_screen.dart';
+import 'package:printick/services/global_queue_service.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -20,6 +24,7 @@ class _HomeScreenState extends State<HomeScreen>
 List<Widget> get _screens => [
   _buildHomeContent(),
   const UploadScreen(),
+  const OrdersScreen(), // 🔥 dynamic logic
   // const OrdersScreen(),
   // const ProfileScreen(),
 ];
@@ -29,7 +34,7 @@ void initState() {
 
   _animationController = AnimationController(
     vsync: this,
-    duration: const Duration(seconds: 5),
+    duration: const Duration(milliseconds: 500),
   )..repeat(reverse: true);
 
   _animation = Tween<double>(begin: 0, end: 1)
@@ -42,7 +47,27 @@ void initState() {
     context.read<AppAuthProvider>().validateUser();
   });
 }
+String _getPrinterText(String status) {
+  switch (status) {
+    case "offline":
+      return "🔴 Offline";
+    case "active":
+      return "🟢 Active";
+    default:
+      return "⚪ Idle";
+  }
+}
 
+Color _getPrinterColor(String status) {
+  switch (status) {
+    case "offline":
+      return const Color.fromARGB(255, 167, 46, 37);
+    case "active":
+      return const Color.fromARGB(255, 52, 132, 55);
+    default:
+      return Colors.grey;
+  }
+}
 @override
 void dispose() {
   _animationController.dispose();
@@ -113,7 +138,6 @@ onDestinationSelected: (index) {
     ),
   );
 }
-
 Widget _buildHomeContent() {
   return Container( 
       decoration: const BoxDecoration(
@@ -251,7 +275,7 @@ Widget _buildHomeContent() {
                   
 //// 🔥 PREMIUM LIVE STATUS CARD
 Container(
-  height: 220,
+  height: 280,
   padding: const EdgeInsets.all(20),
   decoration: BoxDecoration(
     gradient: const LinearGradient(
@@ -271,6 +295,8 @@ Container(
       ),
     ],
   ),
+ child: SingleChildScrollView(
+  physics: const BouncingScrollPhysics(),
   child: Column(
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [
@@ -305,7 +331,7 @@ Container(
             BoxShadow(
               color: Colors.green.withOpacity(0.95),
               blurRadius: 10,
-              spreadRadius: 3,
+              spreadRadius: 1,
             ),
           ],
         ),
@@ -319,45 +345,74 @@ Container(
       const SizedBox(height: 22),
 
       /// 🔹 STATUS ITEMS
-      Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        children: const [
-          _StatusItem(
-            icon: Icons.print,
-            label: "Printer",
-            value: "Active",
-            color: Colors.green,
-          ),
-          _StatusItem(
-            icon: Icons.people,
-            label: "Queue",
-            value: "12",
-            color: Color.fromARGB(255, 176, 8, 22),
-          ),
-          _StatusItem(
-            icon: Icons.timer,
-            label: "Wait",
-            value: "5-7 min",
-            color: Colors.blue,
-          ),
-        ],
-      ),
+      StreamBuilder<Map<String, dynamic>>(
+  stream: GlobalQueueService.streamGlobalStatus(),
+  builder: (context, queueSnapshot) {
+
+    if (!queueSnapshot.hasData) {
+      return const Center(child: CircularProgressIndicator());
+    }
+
+    final queue = queueSnapshot.data!['queue'];
+    final time = queueSnapshot.data!['time'];
+
+    return StreamBuilder<String>(
+      stream: GlobalQueueService.streamPrinterStatus(),
+      builder: (context, statusSnapshot) {
+
+        if (!statusSnapshot.hasData) {
+          return const SizedBox();
+        }
+
+        final status = statusSnapshot.data!;
+
+        return Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+
+            _StatusItem(
+              icon: Icons.print,
+              label: "(Printer status)",
+              value: _getPrinterText(status),
+              color: _getPrinterColor(status),
+            ),
+
+            _StatusItem(
+              icon: Icons.people,
+              label: "(People in Line)",
+              value: status == "offline" ? "--" : "$queue in line",
+              color: const Color.fromARGB(255, 174, 49, 40),
+            ),
+             
+            _StatusItem(
+              icon: Icons.timer,
+              label: "(Waiting Time If you order now)",
+              value: status == "offline" ? "--" : queue == 0 ? "2 min" : "~$time min",
+              color: const Color.fromARGB(255, 27, 126, 207),
+            ),
+          ],
+        );
+      },
+    );
+  },
+),
 
       const SizedBox(height: 20),
     ],
   ),
 ),
                   
-                ],
+),
                 
-              ),
+                ],
+            ),
             ),
           ],
-        ),
       ),
-);
- 
+),
 
+ 
+  );
 
 }
 
@@ -461,29 +516,42 @@ class _StatusItem extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Column(
-      children: [
-        Container(
-          padding: const EdgeInsets.all(10),
-          decoration: BoxDecoration(
-            color: color.withOpacity(0.1),
-            borderRadius: BorderRadius.circular(14),
+    return Expanded(
+      child: Column(
+        children: [
+          Container(
+            padding: const EdgeInsets.all(12),
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                colors: [
+                  color.withOpacity(0.2),
+                  color.withOpacity(0.05),
+                ],
+              ),
+              borderRadius: BorderRadius.circular(16),
+            ),
+            child: Icon(icon, color: color, size: 24),
           ),
-          child: Icon(icon, color: color, size: 22),
-        ),
-        const SizedBox(height: 6),
-        Text(
-          value,
-          style: TextStyle(
-            fontWeight: FontWeight.bold,
-            color: color,
+          const SizedBox(height: 8),
+          Text(
+            value,
+            style: TextStyle(
+              fontWeight: FontWeight.bold,
+              color: color,
+              fontSize: 14,
+            ),
           ),
-        ),
-        Text(
-          label,
-          style: const TextStyle(fontSize: 12),
-        ),
-      ],
+           const SizedBox(height: 6),
+          Text(
+            label,
+            style: const TextStyle(
+               fontWeight: FontWeight.bold,
+              fontSize: 12,
+              color: Color.fromARGB(172, 0, 0, 0),
+            ),
+          ),
+        ],
+      ),
     );
   }
 }
