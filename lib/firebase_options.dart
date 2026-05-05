@@ -17,10 +17,7 @@ import 'package:flutter/foundation.dart'
 class DefaultFirebaseOptions {
   static FirebaseOptions get currentPlatform {
     if (kIsWeb) {
-      throw UnsupportedError(
-        'DefaultFirebaseOptions have not been configured for web - '
-        'you can reconfigure this by running the FlutterFire CLI again.',
-      );
+      return web;
     }
     switch (defaultTargetPlatform) {
       case TargetPlatform.android:
@@ -28,15 +25,9 @@ class DefaultFirebaseOptions {
       case TargetPlatform.iOS:
         return ios;
       case TargetPlatform.macOS:
-        throw UnsupportedError(
-          'DefaultFirebaseOptions have not been configured for macos - '
-          'you can reconfigure this by running the FlutterFire CLI again.',
-        );
+        return macos;
       case TargetPlatform.windows:
-        throw UnsupportedError(
-          'DefaultFirebaseOptions have not been configured for windows - '
-          'you can reconfigure this by running the FlutterFire CLI again.',
-        );
+        return windows;
       case TargetPlatform.linux:
         throw UnsupportedError(
           'DefaultFirebaseOptions have not been configured for linux - '
@@ -65,4 +56,34 @@ class DefaultFirebaseOptions {
     storageBucket: 'printick2409.firebasestorage.app',
     iosBundleId: 'com.example.printick',
   );
+
+  static const FirebaseOptions web = FirebaseOptions(
+    apiKey: 'AIzaSyBXgkdO16xnKkujOyUJ5ToWD6FvCT-N3b0',
+    appId: '1:634138792670:web:c2c148e2ac8a91b6e6284f',
+    messagingSenderId: '634138792670',
+    projectId: 'printick2409',
+    authDomain: 'printick2409.firebaseapp.com',
+    storageBucket: 'printick2409.firebasestorage.app',
+    measurementId: 'G-QMGRQ9P43B',
+  );
+
+  static const FirebaseOptions macos = FirebaseOptions(
+    apiKey: 'AIzaSyBxiWZjXYy6mVLMUq69ITmHy7GKfDR08Kk',
+    appId: '1:634138792670:ios:a9f512f0a0a367a3e6284f',
+    messagingSenderId: '634138792670',
+    projectId: 'printick2409',
+    storageBucket: 'printick2409.firebasestorage.app',
+    iosBundleId: 'com.example.printick',
+  );
+
+  static const FirebaseOptions windows = FirebaseOptions(
+    apiKey: 'AIzaSyBXgkdO16xnKkujOyUJ5ToWD6FvCT-N3b0',
+    appId: '1:634138792670:web:47b67586c82aab45e6284f',
+    messagingSenderId: '634138792670',
+    projectId: 'printick2409',
+    authDomain: 'printick2409.firebaseapp.com',
+    storageBucket: 'printick2409.firebasestorage.app',
+    measurementId: 'G-E6FMWV55H9',
+  );
+
 }
