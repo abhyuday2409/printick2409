@@ -13,6 +13,10 @@ class OrderService {
     required bool isColor,
     required double price,
     String paymentStatus = "unpaid", 
+    required String paperSize,
+    required bool isDoubleSide,
+    String? adminNote,
+    
   }) async {
     final token = await generateTodayToken();
 
@@ -42,9 +46,13 @@ class OrderService {
 
       /// defaults handled by DB:
       /// priority, status, payment_status
-      'admin_note': '',
+      
       'is_notified': false,
       'token_number': token,
+      'paper_size': paperSize,
+      'is_double_side': isDoubleSide,
+      'admin_note': adminNote,
+      
 
     })
     .select()
@@ -75,20 +83,21 @@ class OrderService {
     return response;
   }
 
-  /// 🔥 TOTAL SPENT
-  static Future<int> getTotalSpent(String userId) async {
-    final response = await SupabaseService.client
-        .from('orders')
-        .select('price')
-        .eq('user_id', userId);
+/// 🔥 TOTAL SPENT 
+static Future<double> getTotalSpent(String userId) async {
+  final response = await SupabaseService.client
+      .from('orders')
+      .select('price')
+      .eq('user_id', userId);
 
-    int total = 0;
-    for (var item in response) {
-      total += (item['price'] ?? 0) as int;
-    }
+  double total = 0;
 
-    return total;
+  for (var item in response) {
+    total += (item['price'] ?? 0).toDouble();
   }
+
+  return total;
+}
 
   /// 🔥 UPDATE STATUS (ADMIN)
 static Future<void> updateStatus(String orderId, String status) async {
@@ -133,4 +142,29 @@ static Future<void> updateStatus(String orderId, String status) async {
     /// 🔹 Final token
     return "${day}T$number";
   }
+
+/// 🔥 TOTAL ORDERS COUNT
+static Future<int> getTotalOrders(String userId) async {
+  final response = await SupabaseService.client
+      .from('orders')
+      .select('id')
+      .eq('user_id', userId);
+
+  return response.length;
+}
+
+/// 🔥 LAST ORDER DATE
+static Future<String?> getLastOrderDate(String userId) async {
+  final response = await SupabaseService.client
+      .from('orders')
+      .select('created_at')
+      .eq('user_id', userId)
+      .order('created_at', ascending: false)
+      .limit(1)
+      .maybeSingle();
+
+  if (response == null) return null;
+
+  return response['created_at'];
+}
 }

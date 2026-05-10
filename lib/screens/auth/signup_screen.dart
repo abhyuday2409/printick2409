@@ -10,6 +10,7 @@ class SignupScreen extends StatefulWidget {
 
 class _SignupScreenState extends State<SignupScreen>
     with SingleTickerProviderStateMixin {
+      final usernameController = TextEditingController();
   final emailController = TextEditingController();
   final passwordController = TextEditingController();
 
@@ -44,6 +45,7 @@ class _SignupScreenState extends State<SignupScreen>
   @override
   void dispose() {
     _controller.dispose();
+    usernameController.dispose();
     emailController.dispose();
     passwordController.dispose();
     super.dispose();
@@ -53,6 +55,7 @@ class _SignupScreenState extends State<SignupScreen>
   setState(() => isLoading = true);
 
   final result = await AuthService().signup(
+    username: usernameController.text,
     email: emailController.text,
     password: passwordController.text,
   );
@@ -181,6 +184,12 @@ ScaffoldMessenger.of(context).showSnackBar(
                           ),
                           child: Column(
                             children: [
+                              _buildField(
+  controller: usernameController,
+  hint: "Name (Official)",
+  icon: Icons.person_outline,
+),
+const SizedBox(height: 16),
                               _buildField(
                                 controller: emailController,
                                 hint: "Email",

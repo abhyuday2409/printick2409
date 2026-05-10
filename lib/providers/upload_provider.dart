@@ -1,6 +1,9 @@
 import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:printick/services/supabase_storage_service.dart';
+import 'package:printick/models/price_breakdown_model.dart';
+import 'package:printick/services/pricing_service.dart';
+
 class UploadProvider extends ChangeNotifier {
   /// FILE
   File? file;
@@ -16,12 +19,27 @@ class UploadProvider extends ChangeNotifier {
 
   /// PRICE
   double price = 0;
+
+  PriceBreakdownModel? priceBreakdown;
+
   bool isUploading = false;
   bool isUploaded = false;
   double uploadProgress = 0; // 0 → 100
   String? uploadError;
+  String paperSize = "A4";
+  bool isDoubleSide = false;
 
-  void setError(String error) {
+Future<void> setPaperSize(String size) async {
+  paperSize = size;
+  await refreshPrice();
+}
+
+Future<void> toggleDoubleSide(bool value) async {
+  isDoubleSide = value;
+  await refreshPrice();
+}
+
+void setError(String error) {
   uploadError = error;
   notifyListeners();
 }
@@ -38,15 +56,14 @@ void clearError() {
     pages = null; // 👈 show Detecting
     price = 0;
     isUploaded = false;
-    // calculatePrice();
+    priceBreakdown = null;
     notifyListeners();
   }
 
-  void setPages(int value) {
-    pages = value;
-    calculatePrice();
-    notifyListeners();
-  }
+Future<void> setPages(int value) async {
+  pages = value;
+  await refreshPrice();
+}
 
 void setProgress(double value) {
   uploadProgress = value;
@@ -62,8 +79,11 @@ void setProgress(double value) {
       fileName = null;
       pages = null;     // 👈 reset pages
       price = 0;        // 👈 reset price
+      priceBreakdown = null;
       copies = 1;       // 👈 reset copies
-      isColor = false;  // 👈 reset to B/W
+      isColor = false; 
+      paperSize = "A4";
+      isDoubleSide = false; // 👈 reset to B/W
       fileUrl = null;
       uploadedFilePath = null;
       isUploaded = false;
@@ -76,8 +96,11 @@ void setProgress(double value) {
   fileName = null;
   pages = null;
   price = 0;
+  priceBreakdown = null;
   copies = 1;
   isColor = false;
+  paperSize = "A4";
+  isDoubleSide = false;
   fileUrl = null;
   uploadedFilePath = null;
   isUploaded = false;
@@ -88,35 +111,33 @@ void setProgress(double value) {
 }
 
   /// COPIES
-  void increaseCopies() {
+Future<void> increaseCopies() async {
     copies++;
-    calculatePrice();
-    notifyListeners();
+   await refreshPrice();
   }
 
-  void decreaseCopies() {
+Future<void> decreaseCopies() async {
     if (copies > 1) {
       copies--;
-      calculatePrice();
-      notifyListeners();
+     await refreshPrice();
     }
   }
 
   /// COLOR
-  void toggleColor(bool value) {
+Future<  void> toggleColor(bool value) async {
     isColor = value;
-    calculatePrice();
-    notifyListeners();
+  await refreshPrice();
   }
+
   /// PRICE LOGIC
-void calculatePrice() {
-  if (pages == null) return;
+// void calculatePrice() {
+//   if (pages == null) return;
 
-  // ✅ ONLY price per page
-  price = isColor ? 5.0 : 1.0;
+//   // ✅ ONLY price per page
+//   price = isColor ? 5.0 : 1.0;
 
-  notifyListeners();
-}
+//   notifyListeners();
+// }
 
   void setUploading(bool value) {
     isUploading = value;
@@ -129,6 +150,29 @@ void setUploadResult(String url, String path) {
   uploadedFilePath = path;
   isUploaded = true;
   uploadProgress = 100;
+  notifyListeners();
+}
+
+Future<void> refreshPrice() async {
+
+if (pages == null || pages == 0) {
+  price = 0;
+  priceBreakdown = null;
+
+  notifyListeners();
+  return;
+}
+  priceBreakdown =
+      await PricingService.calculatePrice(
+    pages: pages!,
+    copies: copies,
+    isColor: isColor,
+    isDoubleSide: isDoubleSide,
+    paperSize: paperSize,
+  );
+
+  price = priceBreakdown!.total;
+
   notifyListeners();
 }
 }

@@ -1,4 +1,7 @@
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
+import 'package:printick/providers/auth_provider.dart';
+import 'package:provider/provider.dart';
 import '../../services/auth_service.dart';
 import '../user/home/home_screen.dart';
 
@@ -97,6 +100,11 @@ class _LoginScreenState extends State<LoginScreen>
 
   /// 🚀 Navigate if success
   if (result == "Login successful") {
+
+    final user = FirebaseAuth.instance.currentUser;
+      if (user != null) {
+    await context.read<AppAuthProvider>().fetchUserProfile(user.uid);
+  }
    Navigator.pushReplacement(
   context,
   MaterialPageRoute(builder: (_) => const HomeScreen()),

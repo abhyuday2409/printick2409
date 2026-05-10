@@ -1,10 +1,14 @@
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:printick/services/notification_token_service.dart';
+import 'package:printick/services/supabase_service.dart';
+import 'package:onesignal_flutter/onesignal_flutter.dart';
 
 class AuthService {
   final FirebaseAuth _auth = FirebaseAuth.instance;
 
   /// 🔐 SIGNUP METHOD
   Future<String?> signup({
+    required String username,
     required String email,
     required String password,
   }) async {
@@ -12,9 +16,10 @@ class AuthService {
       /// 🔹 Normalize input
       final String cleanEmail = email.trim().toLowerCase();
       final String cleanPassword = password.trim();
+      final cleanUsername = username.trim().toLowerCase();
 
       /// 🔹 Validation
-      if (cleanEmail.isEmpty || cleanPassword.isEmpty) {
+      if (cleanUsername.isEmpty || cleanEmail.isEmpty || cleanPassword.isEmpty) {
         return "Please fill all fields";
       }
 
@@ -33,13 +38,23 @@ class AuthService {
         password: cleanPassword,
       );
 
+      final user = userCredential.user!;
+      /// 🔥 STORE USER IN SUPABASE
+      await SupabaseService.client.from('profiles').upsert({
+        "user_id": user.uid,
+        "email": cleanEmail,
+        "user_name": cleanUsername,
+        "role": "user",
+      });
+
+
       /// 🔥 Send verification email
       await userCredential.user?.sendEmailVerification();
 
       /// 🔥 Sign out (important for flow)
       await _auth.signOut();
 
-      return "Verification email sent. Please check your inbox.";
+      return "Verification email sent. Please check your Spam folder.";
     }
 
     /// 🔥 Firebase errors
@@ -91,7 +106,13 @@ class AuthService {
       await _auth.signOut();
       return "Please verify your email before log in🔓\nCheck Spam folder📧";
     }
+     /// 🔥 LINK USER WITH ONESIGNAL
+OneSignal.login(user!.uid);
 
+print(
+  "🔥 ONESIGNAL LOGIN => ${user.uid}",
+);
+    await NotificationTokenService.saveToken();
     return "Login successful";
   }
 

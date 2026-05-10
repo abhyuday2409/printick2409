@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:printick/screens/user/order/order_screen.dart';
-
+import 'package:marquee/marquee.dart';
 
 class OrderSuccessScreen extends StatelessWidget {
   final String orderId;
@@ -11,6 +11,8 @@ class OrderSuccessScreen extends StatelessWidget {
   final int copies;
   final bool isColor;
   final String fileName;
+  final String paperSize;
+  final bool isDoubleSide;
 
   const OrderSuccessScreen({
     super.key,
@@ -22,6 +24,8 @@ class OrderSuccessScreen extends StatelessWidget {
     required this.copies,
     required this.isColor,
     required this.fileName,
+    required this.paperSize,
+    required this.isDoubleSide,
   });
 
   @override
@@ -46,14 +50,31 @@ class OrderSuccessScreen extends StatelessWidget {
               Container(
                 height: 100,
                 width: 100,
-                decoration: BoxDecoration(
-                  color: Colors.white.withOpacity(0.8),
-                  shape: BoxShape.circle,
-                ),
+           decoration: BoxDecoration(
+  shape: BoxShape.circle,
+
+  gradient: LinearGradient(
+    colors: [
+      Colors.white.withOpacity(0.95),
+      Colors.white.withOpacity(0.75),
+    ],
+    begin: Alignment.topLeft,
+    end: Alignment.bottomRight,
+  ),
+
+  boxShadow: [
+    BoxShadow(
+      color: Colors.green.withOpacity(0.18),
+      blurRadius: 24,
+      spreadRadius: 2,
+      offset: const Offset(0, 10),
+    ),
+  ],
+),
                 child: const Icon(
-                  Icons.check,
+                  Icons.check_circle_rounded,
                   color: Colors.green,
-                  size: 50,
+                  size: 56,
                 ),
               ),
 
@@ -70,23 +91,107 @@ class OrderSuccessScreen extends StatelessWidget {
 
               const SizedBox(height: 8),
 
-              const Text(
-                "Your print is added to queue",
-                style: TextStyle(color: Colors.black54),
-              ),
+            const SizedBox(height: 12),
+
+Container(
+  height: 38,
+  margin: const EdgeInsets.symmetric(
+    horizontal: 40,
+  ),
+
+  decoration: BoxDecoration(
+
+    gradient: LinearGradient(
+      colors: [
+        Colors.white.withOpacity(0.72),
+        Colors.white.withOpacity(0.45),
+      ],
+    ),
+
+    borderRadius: BorderRadius.circular(30),
+
+    border: Border.all(
+      color: const Color.fromARGB(255, 255, 255, 255).withOpacity(0.4),
+    ),
+
+    boxShadow: [
+      BoxShadow(
+        color: Colors.black.withOpacity(0.04),
+        blurRadius: 12,
+        offset: const Offset(0, 4),
+      ),
+    ],
+  ),
+
+  child: ClipRRect(
+    borderRadius: BorderRadius.circular(30),
+
+    child: Marquee(
+
+      text:
+          "🔔 We'll notify you when Ready • Raho Bindaas ☺️ •",
+
+      velocity: 50,
+
+      blankSpace: 50,
+
+      startPadding: 16,
+
+      accelerationDuration:
+          const Duration(seconds: 1),
+
+      decelerationDuration:
+          const Duration(milliseconds: 500),
+
+      style: const TextStyle(
+        fontSize: 14,
+        fontWeight: FontWeight.w600,
+        color: Colors.black87,
+      ),
+    ),
+  ),
+),
 
               const SizedBox(height: 30),
 
               /// 🔥 TOKEN (MAIN HIGHLIGHT)
-              Container(
+              Center(
+  child: ConstrainedBox(
+
+    constraints: const BoxConstraints(
+      maxWidth: 310,
+    ),
+
+    child: Container(
                 padding: const EdgeInsets.symmetric(
-                  horizontal: 30,
-                  vertical: 18,
+                  horizontal: 24,
+                  vertical: 24,
                 ),
-                decoration: BoxDecoration(
-                  color: Colors.black,
-                  borderRadius: BorderRadius.circular(16),
-                ),
+            decoration: BoxDecoration(
+
+  gradient: const LinearGradient(
+    colors: [
+      Color.fromARGB(255, 23, 23, 23),
+      Color.fromARGB(255, 13, 13, 13),
+    ],
+    begin: Alignment.topLeft,
+    end: Alignment.bottomRight,
+  ),
+
+  borderRadius: BorderRadius.circular(34),
+
+  border: Border.all(
+    color: Colors.white.withOpacity(0.08),
+  ),
+
+  boxShadow: [
+    BoxShadow(
+      color: Colors.black.withOpacity(0.18),
+      blurRadius: 20,
+      offset: const Offset(0, 10),
+    ),
+  ],
+),
                 child: Column(
                   children: [
                     const Text(
@@ -102,37 +207,88 @@ class OrderSuccessScreen extends StatelessWidget {
                         fontWeight: FontWeight.bold,
                       ),
                     ),
-                  ],
-                ),
-              ),
+                    const SizedBox(height: 10),
 
-              const SizedBox(height: 25),
+TweenAnimationBuilder<double>(
 
-              /// 🔥 DETAILS CARD
-              Container(
-                margin: const EdgeInsets.symmetric(horizontal: 20),
-                padding: const EdgeInsets.all(16),
-                decoration: BoxDecoration(
-                  color: Colors.white.withOpacity(0.7),
-                  borderRadius: BorderRadius.circular(16),
-                ),
-                child: Column(
-                  children: [
-                _row(
-  "Queue Position:",
-  queue == 0
-      ? "🟢 You are 1st\n          in Line"
-      : "$queue People Ahead of You",
+  tween: Tween(begin: 0.97, end: 1.02),
+
+  duration: const Duration(seconds: 2),
+
+  curve: Curves.easeInOut,
+
+  builder: (context, scale, child) {
+
+    return Transform.scale(
+      scale: scale,
+      child: child,
+    );
+  },
+
+
+
+  child: Container(
+
+    height: 38,
+
+    margin: const EdgeInsets.symmetric(
+      horizontal: 25,
+    ),
+
+    decoration: BoxDecoration(
+
+      gradient: LinearGradient(
+        colors: [
+          Colors.white.withOpacity(0.75),
+          Colors.white.withOpacity(0.45),
+        ],
+      ),
+
+      borderRadius: BorderRadius.circular(30),
+
+      boxShadow: [
+        BoxShadow(
+          color: Colors.deepPurple.withOpacity(0.08),
+          blurRadius: 12,
+          offset: const Offset(0, 5),
+        ),
+      ],
+    ),
+
+    child: ClipRRect(
+      borderRadius: BorderRadius.circular(30),
+
+      child: Marquee(
+
+        text:
+            "• 🎟️ Show this token at pickup ",
+
+        velocity: 35,
+
+        blankSpace: 40,
+
+        startPadding: 12,
+
+        pauseAfterRound:
+            const Duration(seconds: 1),
+
+        style: const TextStyle(
+          fontSize: 12,
+          fontWeight: FontWeight.w600,
+          color: Colors.black87,
+        ),
+      ),
+    ),
+  ),
 ),
-                    const SizedBox(height: 8),
-                    _row("Status", status.toUpperCase()),
                   ],
                 ),
               ),
+  ),
+              ),
+              const SizedBox(height: 35),
 
-              const SizedBox(height: 30),
-
-              /// 🔥 BUTTONS
+             /// 🔥 BUTTONS
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 20),
                 child: Column(
@@ -150,16 +306,39 @@ class OrderSuccessScreen extends StatelessWidget {
   );
 },
                       style: ElevatedButton.styleFrom(
-                        backgroundColor: Colors.black,
+backgroundColor:  Color(0xFF9D7BFF),
+foregroundColor: Colors.white,
                         minimumSize: const Size(double.infinity, 50),
                         shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(14),
+                          borderRadius: BorderRadius.circular(25),
                         ),
                       ),
-                      child: const Text(
-                        "Track Order",
-                        style: TextStyle(color: Colors.white),
-                      ),
+                  child: Ink(
+  decoration: BoxDecoration(
+
+    gradient: const LinearGradient(
+      colors: [
+        Color.fromARGB(255, 160, 143, 247),
+        Color.fromARGB(255, 141, 107, 245),
+      ],
+    ),
+
+    borderRadius: BorderRadius.circular(14),
+  ),
+
+  child: Container(
+    alignment: Alignment.center,
+    height: 50,
+
+    child: const Text(
+      "Track Order",
+      style: TextStyle(
+        color: Colors.white,
+        fontWeight: FontWeight.bold,
+      ),
+    ),
+  ),
+),
                     ),
 
                     const SizedBox(height: 10),
@@ -175,9 +354,28 @@ class OrderSuccessScreen extends StatelessWidget {
   );
 },
                       style: OutlinedButton.styleFrom(
-                        minimumSize: const Size(double.infinity, 50),
-                      ),
-                      child: const Text("Go Home"),
+
+  backgroundColor:
+      Colors.white.withOpacity(0.55),
+
+  side: BorderSide(
+    color: Colors.white.withOpacity(0.5),
+  ),
+
+  shape: RoundedRectangleBorder(
+    borderRadius: BorderRadius.circular(25),
+  ),
+
+  minimumSize:
+      const Size(double.infinity, 50),
+),
+                     child: const Text(
+  "Go Home",
+  style: TextStyle(
+    color: Color(0xFF5B4CB2),
+    fontWeight: FontWeight.w600,
+  ),
+),
                     ),
                   ],
                 ),
@@ -217,4 +415,5 @@ class OrderSuccessScreen extends StatelessWidget {
     ),
   );
 }
+
 }
