@@ -19,8 +19,27 @@ class _OrdersScreenState extends State<OrdersScreen> {
     final user = context.watch<AppAuthProvider>().user;
 
     if (user == null) {
-      return const Scaffold(
-        body: Center(child: Text("Please login first")),
+      return Scaffold(
+        backgroundColor: Colors.transparent,
+        body: Container(
+          decoration: const BoxDecoration(
+          gradient: LinearGradient(
+            colors: [
+              Color(0xFFB1BAF6),
+              Color(0xFFEABFE9),
+            ],
+          ),
+        ),
+                         child: Row(
+                  children: [
+                    Text(
+                      "Please log in to view your orders",
+                      style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold),
+                    ),
+                  ],
+                ),
+          
+      ),
       );
     }
 
@@ -58,9 +77,9 @@ class _OrdersScreenState extends State<OrdersScreen> {
                   stream: OrderStateService.streamActiveOrders(user.uid),
                   builder: (context, activeSnapshot) {
 
-                    if (!activeSnapshot.hasData) {
+                if (activeSnapshot.connectionState == ConnectionState.waiting) {
                       return const Center(child: CircularProgressIndicator());
-                    }
+}
 
                     final activeOrders = activeSnapshot.data!;
 
@@ -164,7 +183,7 @@ class _OrdersScreenState extends State<OrdersScreen> {
 
             /// TOKEN
             Text(
-              "#$token",
+              "$token",
               style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 18),
             ),
 
@@ -177,7 +196,7 @@ class _OrdersScreenState extends State<OrdersScreen> {
       spacing: 8,
       runSpacing: 6,
       children: [
-        _statusChip(status),
+        _orderProgress(status),
 
         FutureBuilder<Map<String, int>>(
           future: _getQueueAndTime(
@@ -207,7 +226,7 @@ class _OrdersScreenState extends State<OrdersScreen> {
               children: const [
                 Text(
                   "Tap to view details",
-                  style: TextStyle(fontSize: 12, color: Colors.black45),
+                  style: TextStyle(fontSize: 14, color: Colors.black45),
                 ),
                 SizedBox(width: 4),
                 Icon(Icons.arrow_forward_ios, size: 12, color: Colors.black45),
@@ -225,94 +244,170 @@ Widget _historyCard(Map<String, dynamic> order) {
   final pages = order['page_count'] ?? 0;
   final copies = order['copies'] ?? 0;
   final isColor = order['is_color'] ?? false;
+  final price = order['price'] ?? 0;
 
-  return Container(
+  final rawDate = order['completed_at'] ?? order['created_at'];
+  final date = DateTime.parse(rawDate);
+
+final formattedDate =
+    "${date.day.toString().padLeft(2, '0')} ${_monthName(date.month)} '${date.year.toString().substring(2)}";
+
+ return InkWell(
+  borderRadius: BorderRadius.circular(18),
+  onTap: () {
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => OrderScreen(
+          orderId: order['id'],
+        ),
+      ),
+    );
+  },
+
+  child: Container(
     margin: const EdgeInsets.only(bottom: 12),
     padding: const EdgeInsets.all(16),
     decoration: BoxDecoration(
-      color: Colors.white.withOpacity(0.5),
+      color: Colors.white.withOpacity(0.6),
       borderRadius: BorderRadius.circular(18),
+      boxShadow: [
+        BoxShadow(
+          color: Colors.black.withOpacity(0.05),
+          blurRadius: 10,
+          offset: const Offset(0, 6),
+        )
+      ],
     ),
-    child: Column(
+    child: Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
 
-        /// TOKEN
-        Text(
-          "$token",
-          style: const TextStyle(
-            fontWeight: FontWeight.bold,
-            fontSize: 16,
+        /// 🔥 LEFT SIDE (DETAILS)
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+
+              /// TOKEN
+              Text(
+                "$token",
+                style: const TextStyle(
+                  fontWeight: FontWeight.bold,
+                  fontSize: 18,
+                ),
+              ),
+
+              const SizedBox(height: 8),
+
+              /// STATUS
+              Container(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                decoration: BoxDecoration(
+                  color: Colors.green.withOpacity(0.15),
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: const Text(
+                  "✅ Completed",
+                  style: TextStyle(
+                    fontSize: 16,
+                    color: Colors.green,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+              ),
+
+              const SizedBox(height: 8),
+              const SizedBox(height: 10),
+
+Row(
+  mainAxisAlignment: MainAxisAlignment.end,
+  children: const [
+
+    Text(
+      "Tap to view details",
+      style: TextStyle(
+        fontSize: 14,
+        color: Colors.black45,
+      ),
+    ),
+
+    SizedBox(width: 4),
+
+    Icon(
+      Icons.arrow_forward_ios,
+      size: 12,
+      color: Colors.black45,
+    ),
+  ],
+),
+
+            ],
           ),
         ),
 
-        const SizedBox(height: 8),
+        const SizedBox(width: 10),
 
-        /// STATUS
-        Container(
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-          decoration: BoxDecoration(
-            color: Colors.green.withOpacity(0.15),
-            borderRadius: BorderRadius.circular(12),
-          ),
-          child: const Text(
-            "✅ Completed",
-            style: TextStyle(
-              color: Colors.green,
-              fontWeight: FontWeight.bold,
+        /// 🔥 RIGHT SIDE (PRICE + DATE)
+        Column(
+          crossAxisAlignment: CrossAxisAlignment.end,
+          children: [
+
+            /// 💰 PRICE
+            Container(
+              height: 40,
+              padding: const EdgeInsets.symmetric(
+              
+                  horizontal: 16, vertical: 6),
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  colors: [
+                    Colors.deepPurple.withOpacity(0.15),
+                    Colors.deepPurple.withOpacity(0.05),
+                  ],
+                ),
+                borderRadius: BorderRadius.circular(14),
+              ),
+              child: Text(
+                "₹$price",
+                style: const TextStyle(
+                  fontSize:16,
+                  fontWeight: FontWeight.bold,
+                  color: Color.fromARGB(255, 93, 41, 183),
+                ),
+              ),
             ),
-          ),
-        ),
 
-        const SizedBox(height: 8),
+            const SizedBox(height: 4),
 
-        /// DETAILS
-        Text(
-          "📄 $pages pages • 🖨️ $copies copies • ${isColor ? "🎨 Color" : "B/W"}",
-          style: const TextStyle(fontSize: 15, color: Color.fromARGB(141, 0, 0, 0)),
+            /// 📅 DATE
+       /// 📅 DATE (MATCH PRICE STYLE)
+Container(
+  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+  decoration: BoxDecoration(
+    gradient: LinearGradient(
+      colors: [
+        Colors.blue.withOpacity(0.15),
+        Colors.blue.withOpacity(0.05),
+      ],
+    ),
+    borderRadius: BorderRadius.circular(14),
+  ),
+  child: Text(
+    formattedDate,
+    style: const TextStyle(
+      fontWeight: FontWeight.bold,
+   color: Color(0xFF2563EB),  // modern blue
+      fontSize: 12,
+    ),
+  ),
+),
+          ],
         ),
       ],
     ),
-  );
-}
-
-  /// 🔥 STATUS CHIP UI
-  Widget _statusChip(String status) {
-  Color color;
-  String text;
-
-  switch (status) {
-    case "printing":
-      color = const Color.fromARGB(255, 4, 130, 233);
-      text = "🖨️ Printing";
-      break;
-    case "completed":
-      color = Colors.green;
-      text = "✅ Ready to Pickup";
-      break;
-    default:
-      color = const Color.fromARGB(255, 201, 3, 3);
-      text = "⏳ Pending";
-  }
-
-  return Container(
-    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-    decoration: BoxDecoration(
-      gradient: LinearGradient(
-        colors: [
-          color.withOpacity(0.25),
-          color.withOpacity(0.1),
-        ],
-      ),
-      borderRadius: BorderRadius.circular(20),
-    ),
-    child: Text(
-      text,
-      style: TextStyle(
-        color: color,
-        fontWeight: FontWeight.bold,
-      ),
-    ),
+  ),
   );
 }
 
@@ -326,11 +421,11 @@ Widget _historyCard(Map<String, dynamic> order) {
   } else if (queue == 0) {
     mainText = "🟢 Your turn now 🥳";
   } else if (queue == 1) {
-    mainText = "🟡 1 People in Line";
-    subText = "⏱ ~${time} min";
+    mainText = "🟡 1 Person in Line";
+    subText = "⏱ ~${time} min wait";
   } else {
     mainText = "🔴 $queue People in Line";
-    subText = "⏱ ~${time} min";
+    subText = "⏱ ~${time} min wait";
   }
 
   return Container(
@@ -349,31 +444,161 @@ Widget _historyCard(Map<String, dynamic> order) {
       children: [
         Text(
           mainText,
-          style: const TextStyle(fontWeight: FontWeight.bold),
+          style: const TextStyle(fontSize:16,fontWeight: FontWeight.bold),
         ),
         if (subText.isNotEmpty)
           Text(
             subText,
             style: const TextStyle(
-              fontSize: 14,
-              color: Colors.black54,
+              fontSize: 15,
+              color: Color.fromARGB(249, 0, 0, 0),
             ),
           ),
       ],
     ),
   );
 }
-  /// 🔥 DYNAMIC QUEUE LOGIC
-  Future<int> _getDynamicQueue(String createdAt) async {
-    final response = await SupabaseService.client
-        .from('orders')
-        .select('id')
-        .filter('status', 'in', '(pending,printing)')
-        .lt('created_at', createdAt);
+Widget _orderProgress(String status) {
 
-    return response.length;
-  }
+  final bool isQueued =
+      status == "pending" ||
+      status == "printing" ||
+      status == "completed";
 
+  final bool isPrinting =
+      status == "printing" ||
+      status == "completed";
+
+  final bool isCompleted =
+      status == "completed";
+
+  return Column(
+    children: [
+
+      /// 🔥 ICON LINE
+      Row(
+        children: [
+
+          /// QUEUED
+          _progressStep(
+            icon: Icons.receipt_long_rounded,
+            active: isQueued,
+            color: const Color(0xFFFF9800),
+          ),
+
+          _progressLine(isPrinting),
+
+          /// PRINTING
+          _progressStep(
+            icon: Icons.print_rounded,
+            active: isPrinting,
+            color: const Color(0xFF2196F3),
+          ),
+
+          _progressLine(isCompleted),
+
+          /// COMPLETED
+          _progressStep(
+            icon: Icons.check_circle,
+            active: isCompleted,
+            color: const Color(0xFF4CAF50),
+          ),
+        ],
+      ),
+
+      const SizedBox(height: 8),
+
+      /// 🔥 LABELS
+      const Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          Text(
+            "Queued",
+            style: TextStyle(
+              fontSize: 12,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+
+          Text(
+            "Printing",
+            style: TextStyle(
+              fontSize: 12,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+
+          Text(
+            "Completed",
+            style: TextStyle(
+              fontSize: 12,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+        ],
+      ),
+    ],
+  );
+}
+Widget _progressStep({
+  required IconData icon,
+  required bool active,
+  required Color color,
+}) {
+  return AnimatedContainer(
+    duration: const Duration(milliseconds: 300),
+    height: 38,
+    width: 38,
+    decoration: BoxDecoration(
+      shape: BoxShape.circle,
+      gradient: active
+          ? LinearGradient(
+              colors: [
+                color.withOpacity(0.9),
+                color,
+              ],
+            )
+          : null,
+      color: active ? null : Colors.white.withOpacity(0.7),
+      boxShadow: active
+          ? [
+              BoxShadow(
+                color: color.withOpacity(0.25),
+                blurRadius: 10,
+                offset: const Offset(0, 4),
+              ),
+            ]
+          : [],
+    ),
+    child: Icon(
+      icon,
+      color: active ? Colors.white : Colors.grey,
+      size: 18,
+    ),
+  );
+}
+Widget _progressLine(bool active) {
+  return Expanded(
+    child: Container(
+      height: 4,
+      margin: const EdgeInsets.symmetric(horizontal: 6),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(10),
+        gradient: LinearGradient(
+          colors: active
+              ? [
+                  const Color(0xFF7C4DFF),
+                  const Color(0xFFB388FF),
+                ]
+              : [
+                  const Color.fromARGB(255, 151, 148, 148),
+                  Colors.grey.shade200,
+                ],
+        ),
+      ),
+    ),
+  );
+}
 Future<Map<String, int>> _getQueueAndTime(
   String createdAt,
   int pages,
@@ -416,4 +641,11 @@ Future<Map<String, int>> _getQueueAndTime(
   };
 }
 
+String _monthName(int month) {
+  const months = [
+    "Jan","Feb","Mar","Apr","May","Jun",
+    "Jul","Aug","Sep","Oct","Nov","Dec"
+  ];
+  return months[month - 1];
+}
 }

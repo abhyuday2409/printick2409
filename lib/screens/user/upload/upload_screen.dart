@@ -1,6 +1,7 @@
 import 'dart:io';
 import 'package:flutter/services.dart';
 import 'package:flutter/material.dart';
+import 'package:printick/services/supabase_service.dart';
 import 'package:provider/provider.dart';
 import 'package:printick/providers/upload_provider.dart';
 import 'package:printick/services/file_service.dart';
@@ -11,6 +12,7 @@ import 'package:printick/services/supabase_storage_service.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:printick/core/utils/app_message.dart';
 import 'package:printick/screens/user/checkout/checkout_screen.dart';
+import 'package:printick/services/settings_service.dart';
 
 class UploadScreen extends StatelessWidget {
   const UploadScreen({super.key});
@@ -213,7 +215,7 @@ class _UploadCard extends StatelessWidget {
                 if (file != null) {
                   provider.setFile(file); // 👈 shows Detecting...
                   final pages = await PdfService.getPageCount(file);
-                  provider.setPages(pages); // 👈 updates instantly
+                 await provider.setPages(pages); // 👈 updates instantly
                 }
               },
 
@@ -351,7 +353,20 @@ class PrintOptions extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final provider = Provider.of<UploadProvider>(context);
+    final provider =
+    Provider.of<UploadProvider>(context);
+
+return FutureBuilder(
+
+  future: SettingsService.getSettings(),
+
+  builder: (context, snapshot) {
+
+    if (!snapshot.hasData) {
+      return const SizedBox();
+    }
+
+    final settings = snapshot.data!;
 
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 20),
@@ -367,7 +382,16 @@ class PrintOptions extends StatelessWidget {
             end: Alignment.bottomRight,
           ),
           color: Colors.white.withOpacity(0.7),
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BorderRadius.circular(20),
+
+boxShadow: [
+
+  BoxShadow(
+    color: Colors.black.withOpacity(0.04),
+    blurRadius: 18,
+    offset: const Offset(0, 8),
+  ),
+],
         ),
         child: Column(
           children: [
@@ -376,26 +400,58 @@ class PrintOptions extends StatelessWidget {
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
                 const Text(
-                  "Copies",
-                  style: TextStyle(fontWeight: FontWeight.bold),
-                ),
+                  "No. of Copies",
+style: const TextStyle(
+  fontWeight: FontWeight.w700,
+  fontSize: 14.5,
+  letterSpacing: 0.2,
+),                ),
 
                 Row(
                   children: [
-                    _btn(Icons.remove, provider.decreaseCopies),
+                   _btn(Icons.remove, () async {
+  await provider.decreaseCopies();
+}),
+SizedBox(width: 4),
+                 Container(
 
-                    Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 10),
-                      child: Text("${provider.copies}"),
-                    ),
+  padding: const EdgeInsets.symmetric(
+    horizontal: 10,
+    vertical:2 ,
+  ),
 
-                    _btn(Icons.add, provider.increaseCopies),
+  decoration: BoxDecoration(
+
+    color: Colors.white.withOpacity(0.55),
+
+    borderRadius:
+        BorderRadius.circular(12),
+
+    border: Border.all(
+      color: Colors.white.withOpacity(0.6),
+    ),
+  ),
+
+  child: Text(
+    "${provider.copies}",
+
+    style: const TextStyle(
+      fontSize: 15,
+      fontWeight: FontWeight.bold,
+    ),
+  ),
+),
+SizedBox(width: 4),
+
+                   _btn(Icons.add, () async {
+  await provider.increaseCopies();
+}),
                   ],
                 ),
               ],
             ),
 
-            const SizedBox(height: 12),
+            const SizedBox(height: 15),
 
             /// PRINT TYPE
             Row(
@@ -403,99 +459,521 @@ class PrintOptions extends StatelessWidget {
               children: [
                 const Text(
                   "Print Type",
-                  style: TextStyle(fontWeight: FontWeight.bold),
-                ),
+style: const TextStyle(
+  fontWeight: FontWeight.w700,
+  fontSize: 14.5,
+  letterSpacing: 0.2,
+),                ),
 
-                Row(
-                  children: [
-                    _chip("B/W", !provider.isColor, () {
-                      provider.toggleColor(false);
-                    }),
-                    const SizedBox(width: 8),
-                    _chip("Color", provider.isColor, () {
-                      provider.toggleColor(true);
-                    }),
-                  ],
-                ),
+               Row(
+  children: [
+
+    _chip(
+
+      title: "B/W",
+
+      subtitle:
+          "₹${settings.bwPrice.toStringAsFixed(0)}/page",
+
+      active: !provider.isColor,
+
+      onTap: () async {
+        await provider.toggleColor(false);
+      },
+    ),
+
+    const SizedBox(width: 8),
+
+    _chip(
+
+      title: "Color",
+
+      subtitle:
+          "₹${settings.colorPrice.toStringAsFixed(0)}/page",
+
+      active: provider.isColor,
+
+      onTap: () async {
+        await provider.toggleColor(true);
+      },
+    ),
+  ],
+),
               ],
             ),
 
-            const SizedBox(height: 12),
+const SizedBox(height: 15),
 
-            /// PAGES
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                const Text(
-                  "Pages",
-                  style: TextStyle(fontWeight: FontWeight.bold),
-                ),
+/// PAPER SIZE
+Row(
+  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+  children: [
 
-                Text(
-                  provider.pages == null
-                      ? "Detecting..."
-                      : "${provider.pages} pages",
+    const Text(
+      "Paper Size",
+style: const TextStyle(
+  fontWeight: FontWeight.w700,
+  fontSize: 14.5,
+  letterSpacing: 0.2,
+),    ),
+Row(
+  children: [
+
+    _chip(
+
+      title: "A4",
+
+      subtitle: "Standard",
+
+      active:
+          provider.paperSize == "A4",
+
+      onTap: () async {
+        await provider.setPaperSize("A4");
+      },
+    ),
+
+    const SizedBox(width: 8),
+
+    _chip(
+
+      title: "A3",
+
+      subtitle:
+          "${((settings.a3Multiplier - 1) * 100).toInt()}%",
+
+      active:
+          provider.paperSize == "A3",
+
+      onTap: () async {
+        await provider.setPaperSize("A3");
+      },
+    ),
+  ],
+),
+  ],
+),
+const SizedBox(height: 15),
+
+/// PRINT SIDE
+Row(
+  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+  children: [
+
+    const Text(
+      "Print Side",
+style: const TextStyle(
+  fontWeight: FontWeight.w700,
+  fontSize: 14.5,
+  letterSpacing: 0.2,
+),    ),
+
+    Row(
+  children: [
+
+    _chip(
+
+      title: "Single",
+
+      subtitle: "Normal",
+
+      active:
+          !provider.isDoubleSide,
+
+      onTap: () async {
+        await provider.toggleDoubleSide(false);
+      },
+    ),
+
+    const SizedBox(width: 8),
+
+    _chip(
+
+      title: "Double",
+
+      subtitle:
+          "Save ${(100 - (settings.doubleSideMultiplier * 100)).toInt()}%",
+
+      active:
+          provider.isDoubleSide,
+
+      onTap: () async {
+        await provider.toggleDoubleSide(true);
+      },
+    ),
+  ],
+),
+  ],
+),
+            const SizedBox(height: 15),
+   /// PAGES
+  Container(
+
+  padding: const EdgeInsets.symmetric(
+    horizontal: 14,
+    vertical: 12,
+  ),
+
+  decoration: BoxDecoration(
+
+    color:
+        Colors.white.withOpacity(0.32),
+
+    borderRadius:
+        BorderRadius.circular(14),
+
+    border: Border.all(
+      color:
+          Colors.white.withOpacity(0.45),
+    ),
+  ),
+
+  child: Row(
+
+    mainAxisAlignment:
+        MainAxisAlignment.spaceBetween,
+
+    children: [
+
+  Expanded(
+
+    child: Row(
+      children: [
+
+        Container(
+
+          height: 36,
+          width: 36,
+
+          decoration: BoxDecoration(
+
+            color:
+                const Color(
+                  0xFF7B6EF6,
+                ).withOpacity(0.12),
+
+            borderRadius:
+                BorderRadius.circular(10),
+          ),
+
+          child: const Icon(
+            Icons.description_outlined,
+            color: Color(0xFF7B6EF6),
+            size: 18,
+          ),
+        ),
+
+        const SizedBox(width: 12),
+
+        Flexible(
+
+          child: Column(
+
+            crossAxisAlignment:
+                CrossAxisAlignment.start,
+
+            mainAxisSize: MainAxisSize.min,
+
+            children: [
+
+              const Text(
+                "Total Pages",
+
+                style: TextStyle(
+                  fontWeight: FontWeight.bold,
+                  fontSize: 14.5,
                 ),
-              ],
-            ),
-            const SizedBox(height: 10),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                const Text(
-                  "Estimated Cost:",
-                  style: TextStyle(fontWeight: FontWeight.bold),
-                ),
-                
-                Text(
-                  provider.price == 0 ? "Calculating..." :"₹${(provider.pages! * provider.copies * provider.price).toStringAsFixed(2)}",
-                  style: const TextStyle(
-                    // fontWeight: FontWeight.bold,
-                    fontSize: 14,
+              ),
+
+              const SizedBox(height: 2),
+
+              Text(
+
+                provider.pages == null
+                    ? "Detecting..."
+                    : provider.isDoubleSide
+                        ? "${provider.pages} File Pages x ${provider.copies} Copies"
+                        : "${provider.pages} File Pages x ${provider.copies} Copies",
+
+                softWrap: true,
+
+                style: TextStyle(
+                  fontSize: 12,
+
+                  color:
+                      Colors.black.withOpacity(
+                    0.55,
                   ),
                 ),
-              ],
+              ),
+            ],
+          ),
+        ),
+      ],
+    ),
+  ),
+
+  const SizedBox(width: 10),
+
+  Text(
+
+    provider.pages == null
+        ? "--"
+        : "${provider.isDoubleSide
+            ? ((provider.pages! / 2).ceil() * provider.copies)
+            : (provider.pages! * provider.copies)}",
+
+    style: const TextStyle(
+      fontSize: 20,
+      fontWeight: FontWeight.bold,
+    ),
+  ),
+],
+  ),
+),
+            const SizedBox(height: 15),
+
+      Container(
+  margin: const EdgeInsets.only(top: 6),
+  padding: const EdgeInsets.symmetric(
+    horizontal: 14,
+    vertical: 12,
+  ),
+  decoration: BoxDecoration(
+    color:
+        Colors.white.withOpacity(0.35),
+    borderRadius:
+        BorderRadius.circular(14),
+    border: Border.all(
+      color:
+          Colors.white.withOpacity(0.45),
+    ),
+  ),
+
+  child: Row(
+    mainAxisAlignment:
+        MainAxisAlignment.spaceBetween,
+
+    children: [
+  Expanded(
+    child: Column(
+      crossAxisAlignment:
+          CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+
+        const Text(
+          "Estimated Cost",
+
+          style: TextStyle(
+            fontWeight: FontWeight.bold,
+            fontSize: 14.5,
+          ),
+        ),
+
+        const SizedBox(height: 2),
+
+        Text(
+          "Excludes taxes & extra fees",
+
+          softWrap: true,
+
+          style: TextStyle(
+            fontSize: 11,
+            color:
+                Colors.black.withOpacity(
+              0.5,
             ),
+          ),
+        ),
+      ],
+    ),
+  ),
+
+  const SizedBox(width: 10),
+  Text(
+provider.priceBreakdown == null
+    ? "--"
+    : "₹${provider.priceBreakdown!.paperCost <= 1
+        ? "1.00"
+        : provider.priceBreakdown!.paperCost.toStringAsFixed(2)}",
+
+    style: const TextStyle(
+      fontSize: 18,
+      fontWeight: FontWeight.bold,
+    ),
+  ),
+],
+  ),
+),
+                    const SizedBox(height: 15),
           ],
         ),
       ),
     );
+      },
+);
   }
 
   /// 🔘 BUTTON (+ / -)
-  Widget _btn(IconData icon, VoidCallback onTap) {
-    return GestureDetector(
-      onTap: onTap,
-      child: Container(
-        height: 32,
-        width: 32,
-        decoration: BoxDecoration(
-          color: Colors.black,
-          borderRadius: BorderRadius.circular(8),
-        ),
-        child: Icon(icon, color: Colors.white, size: 16),
-      ),
-    );
-  }
+ Widget _btn(
+  IconData icon,
+  VoidCallback onTap,
+) {
 
-  /// 🔘 CHIP (B/W & Color)
-  Widget _chip(String text, bool active, VoidCallback onTap) {
-    return GestureDetector(
-      onTap: onTap,
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-        decoration: BoxDecoration(
-          color: active ? Colors.black : Colors.transparent,
-          borderRadius: BorderRadius.circular(10),
-          border: Border.all(color: Colors.black),
+  return GestureDetector(
+
+    onTap: onTap,
+
+    child: AnimatedContainer(
+
+      duration:
+          const Duration(milliseconds: 180),
+
+      height: 34,
+      width: 34,
+
+      decoration: BoxDecoration(
+
+        gradient: const LinearGradient(
+          colors: [
+            Color(0xFF6C63FF),
+            Color(0xFF8E7CFF),
+          ],
         ),
-        child: Text(
-          text,
-          style: TextStyle(color: active ? Colors.white : Colors.black),
-        ),
+
+        borderRadius:
+            BorderRadius.circular(10),
+
+        boxShadow: [
+
+          BoxShadow(
+            color:
+                const Color(
+                  0xFF6C63FF,
+                ).withOpacity(0.22),
+
+            blurRadius: 8,
+            offset: const Offset(0, 4),
+          ),
+        ],
       ),
-    );
-  }
+
+      child: Icon(
+        icon,
+        color: Colors.white,
+        size: 18,
+      ),
+    ),
+  );
+}
+
+Widget _chip({
+
+  required String title,
+  required String subtitle,
+
+  required bool active,
+
+  required VoidCallback onTap,
+}) {
+
+  return GestureDetector(
+
+    onTap: onTap,
+
+    child: AnimatedContainer(
+
+      duration:
+          const Duration(milliseconds: 180),
+
+      padding:
+          const EdgeInsets.symmetric(
+        horizontal: 12,
+        vertical: 8,
+      ),
+
+      decoration: BoxDecoration(
+
+        gradient:
+            active
+                ? const LinearGradient(
+                    colors: [
+                      Color(0xFF6C63FF),
+                      Color(0xFF8E7CFF),
+                    ],
+                  )
+                : LinearGradient(
+                    colors: [
+                      Colors.white.withOpacity(0.45),
+                      Colors.white.withOpacity(0.25),
+                    ],
+                  ),
+
+        borderRadius:
+            BorderRadius.circular(12),
+
+        border: Border.all(
+          color:
+              active
+                  ? Colors.transparent
+                  : Colors.white.withOpacity(0.5),
+        ),
+
+        boxShadow: [
+
+          if (active)
+            BoxShadow(
+              color:
+                  const Color(
+                    0xFF6C63FF,
+                  ).withOpacity(0.18),
+
+              blurRadius: 8,
+              offset: const Offset(0, 4),
+            ),
+        ],
+      ),
+
+      child: Column(
+
+        mainAxisSize: MainAxisSize.min,
+
+        children: [
+
+          Text(
+            title,
+
+            style: TextStyle(
+              fontSize: 13,
+              fontWeight: FontWeight.bold,
+
+              color:
+                  active
+                      ? Colors.white
+                      : Colors.black87,
+            ),
+          ),
+
+          const SizedBox(height: 2),
+
+          Text(
+            subtitle,
+
+            style: TextStyle(
+              fontSize: 10.5,
+
+              color:
+                  active
+                      ? Colors.white.withOpacity(0.85)
+                      : Colors.black54,
+            ),
+          ),
+        ],
+      ),
+    ),
+  );
+}
 }
 
 class _BottomUploadButton extends StatefulWidget {
@@ -557,6 +1035,9 @@ class _BottomUploadButtonState extends State<_BottomUploadButton> {
                 copies: provider.copies,
                 isColor: provider.isColor,
                 price: provider.price,
+                breakdown: provider.priceBreakdown!,
+                paperSize: provider.paperSize,
+                isDoubleSide: provider.isDoubleSide,
               ),
             ),
           );
@@ -643,20 +1124,33 @@ AppMessage.show(
                           result['path']!,
                         );
 
-                        /// 🔹 SAVE ORDER (NO DUPLICATE USER CALL)
-                        // await OrderService.createOrder(
-                        //   userId: userId,
-                        //   userName: userName,
-                        //   userEmail: userEmail,
+                        /// 🔥 TRACK TEMP UPLOAD
 
-                        //   fileUrl: result['url']!,
-                        //   fileName: provider.fileName ?? "file.pdf",
-                        //   pageCount: provider.pages ?? 0,
+await SupabaseService.client
 
-                        //   copies: provider.copies,
-                        //   isColor: provider.isColor,
-                        //   price: provider.price,
-                        // );
+    .from('temp_uploads')
+
+    .insert({
+
+  'user_id': userId,
+
+  'file_path': result['path'],
+
+  'expires_at':
+
+      DateTime.now()
+           .toUtc()
+
+          .add(
+            const Duration(
+              hours: 6,
+            ),
+          )
+
+          .toIso8601String(),
+});
+
+          
 
                         AppMessage.show(
                       context,
@@ -673,6 +1167,9 @@ Navigator.push(
       copies: provider.copies,
       isColor: provider.isColor,
       price: provider.price,
+      paperSize: provider.paperSize,
+      isDoubleSide: provider.isDoubleSide,
+      breakdown: provider.priceBreakdown!,
     ),
   ),
 );
@@ -688,8 +1185,6 @@ Navigator.push(
                       } finally {
                         provider.setUploading(false);
                       }
-
-          // TODO: Navigate to Checkout Screen            
       },
               child: Container(
                 height: 55,
